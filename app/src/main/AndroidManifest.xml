@@ -72,24 +72,6 @@
             android:exported="false"
             android:screenOrientation="landscape" />
 
-        <activity
-            android:name=".ui.SettingsActivity"
-            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize"
-            android:exported="false"
-            android:screenOrientation="landscape" />
-
-        <activity
-            android:name=".ui.AppearanceActivity"
-            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize"
-            android:exported="false"
-            android:screenOrientation="landscape" />
-
-        <activity
-            android:name=".ui.SplashPickerActivity"
-            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize"
-            android:exported="false"
-            android:screenOrientation="landscape" />
-
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

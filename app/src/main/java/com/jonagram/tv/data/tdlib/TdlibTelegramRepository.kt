@@ -4,8 +4,6 @@ import android.content.Context
 import com.jonagram.tv.data.ChannelWithVideos
 import com.jonagram.tv.data.ChatKind
 import com.jonagram.tv.data.SortOrder
-import com.jonagram.tv.data.SplashMediaItem
-import com.jonagram.tv.data.SplashMediaType
 import com.jonagram.tv.data.TelegramChat
 import com.jonagram.tv.data.TelegramRepository
 import com.jonagram.tv.data.VideoItem
@@ -51,9 +49,6 @@ class TdlibTelegramRepository(
 
     @Volatile
     var preloadedRows: List<ChannelWithVideos>? = null
-
-    @Volatile
-    var preloadedChats: List<TelegramChat>? = null
 
     private val fileCache = ConcurrentHashMap<Int, TdApi.File>()
 
@@ -400,83 +395,6 @@ class TdlibTelegramRepository(
     }
 
     fun getCachedFile(fileId: Int): TdApi.File? = fileCache[fileId]
-
-    /**
-     * Consulta ÚNICAMENTE "Mensajes guardados" (Saved Messages) vía TDLib y filtra
-     * estrictamente imágenes y videos con duración menor a 10 segundos (< 10s).
-     * Método aislado exclusivamente para "Modificar pantalla de carga".
-     */
-    suspend fun getSavedMessagesBackgroundMedia(): List<SplashMediaItem> =
-        withContext(Dispatchers.IO) {
-            if (!isReady()) return@withContext emptyList()
-            val me = sendAsync(TdApi.GetMe()) as? TdApi.User ?: return@withContext emptyList()
-            val savedChat = sendAsync(TdApi.CreatePrivateChat(me.id, false)) as? TdApi.Chat
-                ?: return@withContext emptyList()
-
-            val items = mutableListOf<SplashMediaItem>()
-            var fromMessageId = 0L
-            var pages = 0
-
-            while (pages < 3 && items.size < 60) {
-                val history = sendAsync(
-                    TdApi.GetChatHistory(savedChat.id, fromMessageId, 0, 100, false)
-                ) as? TdApi.Messages ?: break
-                val msgs = history.messages
-                if (msgs.isEmpty()) break
-
-                for (msg in msgs) {
-                    when (val content = msg.content) {
-                        is TdApi.MessagePhoto -> {
-                            val sizes = content.photo.sizes
-                            val best = sizes.lastOrNull() ?: continue
-                            val thumb = sizes.firstOrNull()?.photo ?: best.photo
-                            val thumbPath = downloadSmallFilePath(thumb)
-                            items.add(
-                                SplashMediaItem(
-                                    chatId = savedChat.id,
-                                    messageId = msg.id,
-                                    fileId = best.photo.id,
-                                    type = SplashMediaType.IMAGE,
-                                    durationSec = 0,
-                                    thumbnailUrl = thumbPath,
-                                    title = "Imagen"
-                                )
-                            )
-                        }
-                        is TdApi.MessageVideo -> {
-                            val v = content.video
-                            if (v.duration in 1..9) {
-                                val thumbPath = v.thumbnail?.file?.let { downloadSmallFilePath(it) }.orEmpty()
-                                items.add(
-                                    SplashMediaItem(
-                                        chatId = savedChat.id,
-                                        messageId = msg.id,
-                                        fileId = v.video.id,
-                                        type = SplashMediaType.VIDEO,
-                                        durationSec = v.duration,
-                                        thumbnailUrl = thumbPath,
-                                        title = "Video ${v.duration}s"
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
-
-                val lastId = msgs.last().id
-                if (lastId == fromMessageId) break
-                fromMessageId = lastId
-                pages++
-            }
-            items
-        }
-
-    suspend fun downloadSplashMediaFile(fileId: Int): File? = withContext(Dispatchers.IO) {
-        if (!isReady()) return@withContext null
-        val file = sendAsync(TdApi.DownloadFile(fileId, 32, 0, 0, true)) as? TdApi.File
-        val path = file?.local?.path
-        if (!path.isNullOrBlank()) File(path) else null
-    }
 
     override fun getSourceLabel(): String =
         if (isReady()) "Connected" else "Connecting..."
