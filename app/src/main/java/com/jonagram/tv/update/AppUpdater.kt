@@ -27,8 +27,9 @@ data class UpdateInfo(
  */
 object AppUpdater {
 
-    // Edita esta URL si subes tus actualizaciones a GitHub Releases o a un servidor fijo:
-    const val VERSION_JSON_URL: String = "http://192.168.100.167:8080/version.json"
+    // URL fija de actualizaciones automáticas en GitHub Releases:
+    const val VERSION_JSON_URL: String =
+        "https://github.com/MorterGalban/telegramtv/releases/download/latest/version.json"
 
     suspend fun checkForUpdate(): UpdateInfo? = withContext(Dispatchers.IO) {
         if (VERSION_JSON_URL.isBlank()) return@withContext null
