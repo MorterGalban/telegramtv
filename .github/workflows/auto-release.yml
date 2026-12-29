@@ -25,11 +25,12 @@ jobs:
         run: chmod +x gradlew
 
       - name: Bump versionCode automatically
+        id: bump
         run: |
           NEW_CODE=$((10 + ${{ github.run_number }}))
           sed -i "s/versionCode = [0-9]\+/versionCode = $NEW_CODE/" app/build.gradle.kts
           sed -i "s/versionName = \".*\"/versionName = \"1.0.$NEW_CODE\"/" app/build.gradle.kts
-          echo "NEW_CODE=$NEW_CODE" >> $GITHUB_ENV
+          echo "new_code=$NEW_CODE" >> "$GITHUB_OUTPUT"
 
       - name: Build armeabi-v7a Debug APK
         run: ./gradlew assembleDebug --no-daemon
@@ -40,10 +41,10 @@ jobs:
           cp app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk release_assets/jonagram.apk
           cat <<EOF > release_assets/version.json
           {
-            "versionCode": ${{ env.NEW_CODE }},
-            "versionName": "1.0.${{ env.NEW_CODE }}",
+            "versionCode": ${{ steps.bump.outputs.new_code }},
+            "versionName": "1.0.${{ steps.bump.outputs.new_code }}",
             "apkUrl": "https://github.com/${{ github.repository }}/releases/download/latest/jonagram.apk",
-            "notes": "Actualización automática v1.0.${{ env.NEW_CODE }} disponible."
+            "notes": "Actualización automática v1.0.${{ steps.bump.outputs.new_code }} disponible."
           }
           EOF
 
