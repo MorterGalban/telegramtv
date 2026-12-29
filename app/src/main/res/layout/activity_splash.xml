@@ -5,7 +5,15 @@
     android:layout_height="match_parent"
     android:background="@color/tv_bg">
 
-    <!-- SurfaceView garantiza que el video luffy.mp4 se vea en Mali-450 MP (OpenGL ES 2.0) -->
+    <ImageView
+        android:id="@+id/splashImageView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <!-- SurfaceView garantiza que el video se vea en Mali-450 MP (OpenGL ES 2.0) -->
     <androidx.media3.ui.PlayerView
         android:id="@+id/splashPlayerView"
         android:layout_width="match_parent"

@@ -9,7 +9,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.LinearLayoutManager
 import com.jonagram.tv.JonaGramApp
 import com.jonagram.tv.data.PlaybackPlaylist
 import com.jonagram.tv.data.SortOrder
@@ -24,6 +23,10 @@ import com.jonagram.tv.util.FormatUtils
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
+/**
+ * Pantalla principal: Selección de chat (cuadrícula navegable con D-Pad
+ * mostrando las portadas/fotos de perfil de cada chat/canal con videos).
+ */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
@@ -33,13 +36,7 @@ class MainActivity : AppCompatActivity() {
     private var qrLaunched: Boolean = false
     private var updateChecked: Boolean = false
 
-    private val channelRowAdapter = ChannelRowAdapter(
-        onVideoClick = { videos, index ->
-            PlaybackPlaylist.setQueue(videos, index)
-            playVideo(videos[index])
-        },
-        onViewAllClick = { chat -> openChat(chat) }
-    )
+    private val chatAdapter = ChatAdapter { chat -> openChat(chat) }
     private val searchVideoAdapter = VideoAdapter(showChatName = true) { video ->
         PlaybackPlaylist.setQueue(listOf(video), 0)
         playVideo(video)
@@ -53,8 +50,8 @@ class MainActivity : AppCompatActivity() {
         tdlibRepo = (application as JonaGramApp).tdlibRepository
         tdlibRepo.startClient()
 
-        binding.recyclerMain.layoutManager = LinearLayoutManager(this)
-        binding.recyclerMain.adapter = channelRowAdapter
+        binding.recyclerMain.layoutManager = GridLayoutManager(this, 3)
+        binding.recyclerMain.adapter = chatAdapter
 
         setupSidebar()
         observeAuthAndLoad()
@@ -117,7 +114,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         qrLaunched = false
         if (tdlibRepo.isReady() && !isSearchMode) {
-            loadChannelRows()
+            loadChats()
         }
     }
 
@@ -141,7 +138,7 @@ class MainActivity : AppCompatActivity() {
                     is TdlibAuthState.Ready -> {
                         binding.tvSourceLabel.text = "Connected"
                         if (!isSearchMode) {
-                            loadChannelRows()
+                            loadChats()
                         }
                     }
                     is TdlibAuthState.Error -> {
@@ -158,23 +155,20 @@ class MainActivity : AppCompatActivity() {
         binding.btnChannels.setOnClickListener {
             isSearchMode = false
             binding.searchContainer.visibility = View.GONE
-            binding.recyclerMain.layoutManager = LinearLayoutManager(this)
-            binding.recyclerMain.adapter = channelRowAdapter
-            loadChannelRows()
+            binding.recyclerMain.adapter = chatAdapter
+            loadChats()
         }
 
         binding.btnSearch.setOnClickListener {
             isSearchMode = !isSearchMode
             if (isSearchMode) {
                 binding.searchContainer.visibility = View.VISIBLE
-                binding.recyclerMain.layoutManager = GridLayoutManager(this, 3)
                 binding.recyclerMain.adapter = searchVideoAdapter
                 binding.etSearch.requestFocus()
             } else {
                 binding.searchContainer.visibility = View.GONE
-                binding.recyclerMain.layoutManager = LinearLayoutManager(this)
-                binding.recyclerMain.adapter = channelRowAdapter
-                loadChannelRows()
+                binding.recyclerMain.adapter = chatAdapter
+                loadChats()
             }
         }
 
@@ -185,6 +179,10 @@ class MainActivity : AppCompatActivity() {
                 "Caché limpiada (${FormatUtils.formatFileSize(freed)} liberados)",
                 Toast.LENGTH_SHORT
             ).show()
+        }
+
+        binding.btnSettings.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
         }
 
         binding.btnAccount.setOnClickListener {
@@ -202,28 +200,31 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadChannelRows() {
+    private fun loadChats() {
         if (!tdlibRepo.isReady()) return
-        val preloaded = tdlibRepo.preloadedRows
+        val preloaded = tdlibRepo.preloadedChats
         if (preloaded != null) {
-            tdlibRepo.preloadedRows = null
-            channelRowAdapter.submitList(preloaded)
+            tdlibRepo.preloadedChats = null
+            chatAdapter.submitList(preloaded)
             binding.tvEmptyState.visibility = if (preloaded.isEmpty()) View.VISIBLE else View.GONE
+            focusFirstChat()
             return
         }
 
-        binding.tvEmptyState.text = "Cargando canales de video..."
+        binding.tvEmptyState.text = "Cargando chats con videos..."
         binding.tvEmptyState.visibility = View.VISIBLE
         lifecycleScope.launch {
-            val rows = tdlibRepo.getChannelsWithVideos(
-                sortOrder = SortOrder.RECENT,
-                hideEmpty = true,
-                maxChats = 6,
-                videosPerChannel = 30
-            )
-            channelRowAdapter.submitList(rows)
-            binding.tvEmptyState.text = "No se encontraron canales con videos."
-            binding.tvEmptyState.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
+            val chats = tdlibRepo.getChats(sortOrder = SortOrder.RECENT, hideEmpty = true)
+            chatAdapter.submitList(chats)
+            binding.tvEmptyState.text = "No se encontraron chats con videos."
+            binding.tvEmptyState.visibility = if (chats.isEmpty()) View.VISIBLE else View.GONE
+            focusFirstChat()
+        }
+    }
+
+    private fun focusFirstChat() {
+        binding.recyclerMain.post {
+            binding.recyclerMain.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus()
         }
     }
 
