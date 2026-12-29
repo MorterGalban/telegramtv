@@ -15,6 +15,15 @@ android {
         versionName = "1.0.0"
     }
 
+    signingConfigs {
+        create("jonagram") {
+            storeFile = file("jonagram-signing.jks")
+            storePassword = "jonagramtv2026"
+            keyAlias = "jonagram"
+            keyPassword = "jonagramtv2026"
+        }
+    }
+
     splits {
         abi {
             isEnable = true
@@ -28,6 +37,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = signingConfigs.getByName("jonagram")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -35,6 +45,7 @@ android {
         }
         debug {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("jonagram")
         }
     }
 
