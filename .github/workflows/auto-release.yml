@@ -1,0 +1,58 @@
+name: Auto Build & Release JonaGram TV
+
+on:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Bump versionCode automatically
+        run: |
+          NEW_CODE=$((10 + ${{ github.run_number }}))
+          sed -i "s/versionCode = [0-9]\+/versionCode = $NEW_CODE/" app/build.gradle.kts
+          sed -i "s/versionName = \".*\"/versionName = \"1.0.$NEW_CODE\"/" app/build.gradle.kts
+          echo "NEW_CODE=$NEW_CODE" >> $GITHUB_ENV
+
+      - name: Build armeabi-v7a Debug APK
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare release assets
+        run: |
+          mkdir -p release_assets
+          cp app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk release_assets/jonagram.apk
+          cat <<EOF > release_assets/version.json
+          {
+            "versionCode": ${{ env.NEW_CODE }},
+            "versionName": "1.0.${{ env.NEW_CODE }}",
+            "apkUrl": "https://github.com/${{ github.repository }}/releases/download/latest/jonagram.apk",
+            "notes": "Actualización automática v1.0.${{ env.NEW_CODE }} disponible."
+          }
+          EOF
+
+      - name: Publish to latest Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: JonaGram TV (Última versión)
+          prerelease: false
+          files: |
+            release_assets/jonagram.apk
+            release_assets/version.json

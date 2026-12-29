@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JonaGram</string>
+    <string name="tab_channels">Canales</string>
+    <string name="tab_search">Buscar</string>
+    <string name="tab_clear_cache">Limpiar caché</string>
+    <string name="sort_recent">Orden: Recientes</string>
+    <string name="sort_alpha">Orden: A-Z</string>
+    <string name="hide_empty_on">Vacíos: Ocultos</string>
+    <string name="hide_empty_off">Vacíos: Visibles</string>
+    <string name="empty_chat_badge">Sin videos</string>
+    <string name="no_videos_found">No hay videos disponibles en esta vista.</string>
+    <string name="search_hint">Escribe el nombre del video o canal…</string>
+    <string name="back">Volver</string>
+    <string name="player_hint">OK: Pausa/Play  •  Izq/Der: -10s / +10s  •  Back: Salir</string>
+</resources>
