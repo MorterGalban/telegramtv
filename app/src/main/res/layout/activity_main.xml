@@ -33,49 +33,57 @@
             android:textSize="10sp"
             android:textStyle="bold" />
 
-        <Button
+        <ImageButton
             android:id="@+id/btnSearch"
             android:layout_width="56dp"
             android:layout_height="44dp"
             android:layout_marginTop="24dp"
             android:background="@drawable/bg_button_focusable"
+            android:contentDescription="@string/tab_search"
             android:focusable="true"
-            android:text="🔍"
-            android:textSize="18sp" />
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_search" />
 
-        <Button
+        <ImageButton
             android:id="@+id/btnChannels"
             android:layout_width="56dp"
             android:layout_height="44dp"
             android:layout_marginTop="10dp"
             android:background="@drawable/bg_button_focusable"
+            android:contentDescription="@string/tab_channels"
             android:focusable="true"
-            android:text="📺"
-            android:textSize="18sp" />
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_channels" />
 
-        <Button
+        <ImageButton
             android:id="@+id/btnClearCache"
             android:layout_width="56dp"
             android:layout_height="44dp"
             android:layout_marginTop="10dp"
             android:background="@drawable/bg_button_focusable"
+            android:contentDescription="@string/tab_clear_cache"
             android:focusable="true"
-            android:text="🗑"
-            android:textSize="18sp" />
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_clear_cache" />
 
         <View
             android:layout_width="1dp"
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <Button
+        <ImageButton
             android:id="@+id/btnAccount"
             android:layout_width="56dp"
             android:layout_height="44dp"
             android:background="@drawable/bg_button_focusable"
+            android:contentDescription="Cuenta"
             android:focusable="true"
-            android:text="👤"
-            android:textSize="18sp" />
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_account" />
     </LinearLayout>
 
     <!-- Contenido principal: filas horizontales por canal -->

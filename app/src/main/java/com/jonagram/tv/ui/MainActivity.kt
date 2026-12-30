@@ -116,7 +116,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         qrLaunched = false
-        if (tdlibRepo.isReady() && !isSearchMode) {
+        if (tdlibRepo.isReady() && !isSearchMode && channelRowAdapter.itemCount == 0) {
             loadChannelRows()
         }
     }

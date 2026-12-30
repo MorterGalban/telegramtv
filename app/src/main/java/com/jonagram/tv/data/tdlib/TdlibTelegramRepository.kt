@@ -386,6 +386,10 @@ class TdlibTelegramRepository(
         }
     }
 
+    fun cancelFileDownload(fileId: Int) {
+        client?.send(TdApi.CancelDownloadFile(fileId, false)) { }
+    }
+
     fun refreshFileAsync(fileId: Int) {
         client?.send(TdApi.GetFile(fileId)) { res ->
             if (res is TdApi.File) {

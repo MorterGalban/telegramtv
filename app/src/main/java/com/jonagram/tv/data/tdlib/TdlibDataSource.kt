@@ -11,12 +11,11 @@ import java.io.IOException
 import java.io.RandomAccessFile
 
 /**
- * DataSource de Media3 para streaming por rangos de archivos TDLib.
+ * DataSource de Media3 para streaming secuencial por rangos en TDLib.
  *
- * Corrige el cálculo de rango disponible usando:
- *   [downloadOffset, downloadOffset + downloadedPrefixSize)
- * lo cual es indispensable para que ExoPlayer lea el átomo `moov` de los MP4
- * y permita adelantar/retroceder/reanudar sin descargar el archivo completo.
+ * Usa `limit = 0` en `DownloadFile` para que TDLib descargue continuamente desde `position`
+ * sin reiniciar `downloadOffset` cada pocos megabytes (eliminando tirones/lag al reproducir),
+ * y cancela la descarga al cerrar para no malgastar recursos ni almacenamiento.
  */
 @OptIn(UnstableApi::class)
 class TdlibDataSource(
@@ -30,7 +29,7 @@ class TdlibDataSource(
     private var raf: RandomAccessFile? = null
     private var currentPath: String? = null
     private var opened: Boolean = false
-    private var lastRequestedOffset: Long = -1L
+    private var streamStartedAtOffset: Long = -1L
 
     override fun open(dataSpec: DataSpec): Long {
         uri = dataSpec.uri
@@ -38,10 +37,10 @@ class TdlibDataSource(
             ?: throw IOException("ID de archivo TDLib inválido: $uri")
         totalSize = uri?.getQueryParameter("size")?.toLongOrNull() ?: C.LENGTH_UNSET.toLong()
         position = dataSpec.position
-        lastRequestedOffset = -1L
+        streamStartedAtOffset = -1L
 
         transferInitializing(dataSpec)
-        requestRangeIfNeeded(position)
+        ensureStreamingFrom(position)
         opened = true
         transferStarted(dataSpec)
 
@@ -79,10 +78,6 @@ class TdlibDataSource(
                 val isCompleted = local.isDownloadingCompleted
 
                 if (isCompleted || (position >= dlStart && position < dlEnd)) {
-                    // Pre-fetch anticipado: si pasamos la mitad del bloque actual, pedimos el siguiente
-                    if (!isCompleted && dlEnd - position < 1_500_000L) {
-                        requestRangeIfNeeded(dlEnd)
-                    }
                     val access = ensureRandomAccessFile(localPath)
                     val fileLen = access.length()
                     if (position < fileLen) {
@@ -101,21 +96,21 @@ class TdlibDataSource(
                             }
                         }
                     }
-                } else {
-                    requestRangeIfNeeded(position)
+                } else if (position < dlStart || position > dlEnd + 512 * 1024L) {
+                    ensureStreamingFrom(position)
                 }
             } else {
-                requestRangeIfNeeded(position)
+                ensureStreamingFrom(position)
             }
 
             val now = System.currentTimeMillis()
-            if (now - lastRefresh > 200L) {
+            if (now - lastRefresh > 500L) {
                 repository.refreshFileAsync(fileId)
                 lastRefresh = now
             }
 
             try {
-                Thread.sleep(12)
+                Thread.sleep(15)
             } catch (_: InterruptedException) {
                 throw IOException("Lectura de stream TDLib interrumpida")
             }
@@ -123,16 +118,11 @@ class TdlibDataSource(
         throw IOException("Tiempo de espera agotado descargando rango en TDLib (pos=$position)")
     }
 
-    private fun requestRangeIfNeeded(targetPos: Long) {
-        if (lastRequestedOffset >= 0L &&
-            targetPos >= lastRequestedOffset &&
-            targetPos < lastRequestedOffset + 1_500_000L
-        ) {
-            return
-        }
-        lastRequestedOffset = targetPos
-        // Descarga bloques de 4 MB desde targetPos con prioridad máxima (32)
-        repository.requestFileRange(fileId, targetPos, 4 * 1024 * 1024L)
+    private fun ensureStreamingFrom(targetPos: Long) {
+        if (streamStartedAtOffset == targetPos) return
+        streamStartedAtOffset = targetPos
+        // limit = 0: descarga secuencial continua desde targetPos sin reiniciar downloadOffset
+        repository.requestFileRange(fileId, targetPos, 0L)
     }
 
     private fun ensureRandomAccessFile(path: String): RandomAccessFile {
@@ -149,15 +139,19 @@ class TdlibDataSource(
     override fun getUri(): Uri? = uri
 
     override fun close() {
+        val closingFileId = fileId
         uri = null
         currentPath = null
-        lastRequestedOffset = -1L
+        streamStartedAtOffset = -1L
         try {
             raf?.close()
         } finally {
             raf = null
             if (opened) {
                 opened = false
+                if (closingFileId > 0) {
+                    repository.cancelFileDownload(closingFileId)
+                }
                 transferEnded()
             }
         }

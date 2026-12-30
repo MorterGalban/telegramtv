@@ -59,6 +59,9 @@ class PlayerActivity : AppCompatActivity() {
         val url = intent.getStringExtra(EXTRA_VIDEO_URL).orEmpty()
         val title = intent.getStringExtra(EXTRA_VIDEO_TITLE).orEmpty()
 
+        // Libera RAM de miniaturas antes de iniciar el decodificador de video (heap 96 MB)
+        (application as? JonaGramApp)?.clearMemoryOnly()
+
         binding.tvPlayerTitle.text = title
         initPlayer(url)
     }
@@ -67,12 +70,12 @@ class PlayerActivity : AppCompatActivity() {
     private fun initPlayer(url: String) {
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                10_000,
-                25_000,
-                2_000,
-                3_500
+                4_000,
+                12_000,
+                1_500,
+                2_500
             )
-            .setTargetBufferBytes(12 * 1024 * 1024)
+            .setTargetBufferBytes(6 * 1024 * 1024)
             .setPrioritizeTimeOverSizeThresholds(false)
             .build()
 
@@ -153,6 +156,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun playNextItem(nextId: Long, nextUrl: String, nextTitle: String) {
         val exo = player ?: return
+        exo.stop()
         videoId = nextId
         binding.tvPlayerTitle.text = nextTitle
         Toast.makeText(this, "Siguiente: $nextTitle", Toast.LENGTH_SHORT).show()
